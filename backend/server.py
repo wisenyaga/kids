@@ -248,21 +248,23 @@ async def get_schools(current_user: dict = Depends(get_current_user)):
 
 # ==================== CLASS ROUTES ====================
 
-@api_router.post("/classes", response_model=ClassModel)
+@api_router.post("/classes")
 async def create_class(class_data: ClassCreate, current_user: dict = Depends(get_current_user)):
     if current_user['role'] not in ['admin', 'teacher']:
         raise HTTPException(status_code=403, detail="Only admins and teachers can create classes")
-    class_obj = ClassModel(**class_data.model_dump())
-    await db.classes.insert_one(class_obj.model_dump())
-    return class_obj
+    class_dict = class_data.model_dump()
+    class_dict['id'] = str(uuid.uuid4())
+    class_dict['created_at'] = datetime.utcnow().isoformat()
+    await db.classes.insert_one(class_dict)
+    return {k: v for k, v in class_dict.items() if k != '_id'}
 
-@api_router.get("/classes", response_model=List[ClassModel])
+@api_router.get("/classes")
 async def get_classes(current_user: dict = Depends(get_current_user)):
     query = {}
     if current_user['role'] == 'teacher':
         query = {"teacher_id": current_user['id']}
     classes = await db.classes.find(query).to_list(1000)
-    return [ClassModel(**c) for c in classes]
+    return [{k: v for k, v in c.items() if k != '_id'} for c in classes]
 
 @api_router.put("/classes/{class_id}/assign-teacher")
 async def assign_teacher(class_id: str, teacher_id: str, current_user: dict = Depends(get_current_user)):
