@@ -309,7 +309,7 @@ async def get_child(child_id: str, current_user: dict = Depends(get_current_user
 
 # ==================== MOVEMENT TRACKING ROUTES ====================
 
-@api_router.post("/movements", response_model=MovementEvent)
+@api_router.post("/movements")
 async def record_movement(event: MovementEventCreate, current_user: dict = Depends(get_current_user)):
     child = await db.children.find_one({"id": event.child_id})
     if not child:
@@ -333,14 +333,19 @@ async def record_movement(event: MovementEventCreate, current_user: dict = Depen
     if current_user['role'] == 'teacher' and event.event_type not in teacher_events:
         raise HTTPException(status_code=403, detail="Teachers can only record school events")
     
-    movement = MovementEvent(
-        child_id=event.child_id,
-        event_type=event.event_type,
-        confirmed_by=current_user['id']
-    )
-    await db.movements.insert_one(movement.model_dump())
+    movement_dict = {
+        "id": str(uuid.uuid4()),
+        "child_id": event.child_id,
+        "event_type": event.event_type,
+        "confirmed_by": current_user['id'],
+        "timestamp": datetime.utcnow(),
+        "date": datetime.utcnow().strftime('%Y-%m-%d')
+    }
+    await db.movements.insert_one(movement_dict)
     
-    return movement
+    result = {k: v for k, v in movement_dict.items() if k != '_id'}
+    result['timestamp'] = result['timestamp'].isoformat()
+    return result
 
 @api_router.get("/movements/{child_id}")
 async def get_movements(child_id: str, date_str: Optional[str] = None, current_user: dict = Depends(get_current_user)):
