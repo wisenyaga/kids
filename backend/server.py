@@ -241,10 +241,10 @@ async def create_school(school: SchoolCreate, current_user: dict = Depends(get_c
     await db.schools.insert_one(school_dict)
     return {k: v for k, v in school_dict.items() if k != '_id'}
 
-@api_router.get("/schools", response_model=List[School])
+@api_router.get("/schools")
 async def get_schools(current_user: dict = Depends(get_current_user)):
     schools = await db.schools.find().to_list(1000)
-    return [School(**s) for s in schools]
+    return [{k: v for k, v in s.items() if k != '_id'} for s in schools]
 
 # ==================== CLASS ROUTES ====================
 
