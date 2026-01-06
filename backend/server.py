@@ -476,21 +476,26 @@ async def mark_alert_read(alert_id: str, current_user: dict = Depends(get_curren
 
 # ==================== MESSAGING ROUTES ====================
 
-@api_router.post("/messages", response_model=Message)
+@api_router.post("/messages")
 async def send_message(msg: MessageCreate, current_user: dict = Depends(get_current_user)):
     receiver = await db.users.find_one({"id": msg.receiver_id})
     if not receiver:
         raise HTTPException(status_code=404, detail="Receiver not found")
     
-    message = Message(
-        sender_id=current_user['id'],
-        sender_name=current_user['name'],
-        receiver_id=msg.receiver_id,
-        receiver_name=receiver['name'],
-        content=msg.content
-    )
-    await db.messages.insert_one(message.model_dump())
-    return message
+    message_dict = {
+        "id": str(uuid.uuid4()),
+        "sender_id": current_user['id'],
+        "sender_name": current_user['name'],
+        "receiver_id": msg.receiver_id,
+        "receiver_name": receiver['name'],
+        "content": msg.content,
+        "read": False,
+        "created_at": datetime.utcnow()
+    }
+    await db.messages.insert_one(message_dict)
+    result = {k: v for k, v in message_dict.items() if k != '_id'}
+    result['created_at'] = result['created_at'].isoformat()
+    return result
 
 @api_router.get("/messages")
 async def get_messages(current_user: dict = Depends(get_current_user)):
