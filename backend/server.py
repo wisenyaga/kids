@@ -277,15 +277,17 @@ async def assign_teacher(class_id: str, teacher_id: str, current_user: dict = De
 
 # ==================== CHILD ROUTES ====================
 
-@api_router.post("/children", response_model=Child)
+@api_router.post("/children")
 async def create_child(child: ChildCreate, current_user: dict = Depends(get_current_user)):
     if current_user['role'] not in ['admin', 'teacher']:
         raise HTTPException(status_code=403, detail="Only admins and teachers can register children")
-    child_obj = Child(**child.model_dump())
-    await db.children.insert_one(child_obj.model_dump())
-    return child_obj
+    child_dict = child.model_dump()
+    child_dict['id'] = str(uuid.uuid4())
+    child_dict['created_at'] = datetime.utcnow().isoformat()
+    await db.children.insert_one(child_dict)
+    return {k: v for k, v in child_dict.items() if k != '_id'}
 
-@api_router.get("/children", response_model=List[Child])
+@api_router.get("/children")
 async def get_children(current_user: dict = Depends(get_current_user)):
     if current_user['role'] == 'parent':
         children = await db.children.find({"parent_id": current_user['id']}).to_list(1000)
@@ -296,14 +298,14 @@ async def get_children(current_user: dict = Depends(get_current_user)):
         children = await db.children.find({"class_id": {"$in": class_ids}}).to_list(1000)
     else:
         children = await db.children.find().to_list(1000)
-    return [Child(**c) for c in children]
+    return [{k: v for k, v in c.items() if k != '_id'} for c in children]
 
-@api_router.get("/children/{child_id}", response_model=Child)
+@api_router.get("/children/{child_id}")
 async def get_child(child_id: str, current_user: dict = Depends(get_current_user)):
     child = await db.children.find_one({"id": child_id})
     if not child:
         raise HTTPException(status_code=404, detail="Child not found")
-    return Child(**child)
+    return {k: v for k, v in child.items() if k != '_id'}
 
 # ==================== MOVEMENT TRACKING ROUTES ====================
 
