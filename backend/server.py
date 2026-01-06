@@ -580,14 +580,17 @@ async def get_homework(current_user: dict = Depends(get_current_user)):
 
 # ==================== FEE REMINDERS ROUTES ====================
 
-@api_router.post("/fees", response_model=FeeReminder)
+@api_router.post("/fees")
 async def create_fee_reminder(fee: FeeReminderCreate, current_user: dict = Depends(get_current_user)):
     if current_user['role'] not in ['admin', 'teacher']:
         raise HTTPException(status_code=403, detail="Only admins and teachers can create fee reminders")
     
-    fee_reminder = FeeReminder(**fee.model_dump())
-    await db.fees.insert_one(fee_reminder.model_dump())
-    return fee_reminder
+    fee_dict = fee.model_dump()
+    fee_dict['id'] = str(uuid.uuid4())
+    fee_dict['paid'] = False
+    fee_dict['created_at'] = datetime.utcnow().isoformat()
+    await db.fees.insert_one(fee_dict)
+    return {k: v for k, v in fee_dict.items() if k != '_id'}
 
 @api_router.get("/fees")
 async def get_fees(current_user: dict = Depends(get_current_user)):
