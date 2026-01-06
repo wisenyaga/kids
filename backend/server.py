@@ -188,7 +188,7 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
 
 # ==================== AUTH ROUTES ====================
 
-@api_router.post("/auth/register", response_model=Token)
+@api_router.post("/auth/register")
 async def register(user_data: UserCreate):
     existing = await db.users.find_one({"email": user_data.email})
     if existing:
@@ -203,10 +203,11 @@ async def register(user_data: UserCreate):
     await db.users.insert_one(user_dict)
     
     token = create_token(user_dict['id'], user_dict['role'])
-    user_response = {k: v for k, v in user_dict.items() if k != 'password_hash'}
-    user_response['created_at'] = user_response['created_at'].isoformat()
+    user_response = {k: v for k, v in user_dict.items() if k not in ['password_hash', '_id']}
+    if isinstance(user_response.get('created_at'), datetime):
+        user_response['created_at'] = user_response['created_at'].isoformat()
     
-    return Token(access_token=token, user=user_response)
+    return {"access_token": token, "token_type": "bearer", "user": user_response}
 
 @api_router.post("/auth/login", response_model=Token)
 async def login(credentials: UserLogin):
