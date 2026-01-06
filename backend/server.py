@@ -231,13 +231,15 @@ async def get_me(current_user: dict = Depends(get_current_user)):
 
 # ==================== SCHOOL ROUTES ====================
 
-@api_router.post("/schools", response_model=School)
+@api_router.post("/schools")
 async def create_school(school: SchoolCreate, current_user: dict = Depends(get_current_user)):
     if current_user['role'] != 'admin':
         raise HTTPException(status_code=403, detail="Only admins can create schools")
-    school_obj = School(**school.model_dump())
-    await db.schools.insert_one(school_obj.model_dump())
-    return school_obj
+    school_dict = school.model_dump()
+    school_dict['id'] = str(uuid.uuid4())
+    school_dict['created_at'] = datetime.utcnow().isoformat()
+    await db.schools.insert_one(school_dict)
+    return {k: v for k, v in school_dict.items() if k != '_id'}
 
 @api_router.get("/schools", response_model=List[School])
 async def get_schools(current_user: dict = Depends(get_current_user)):
