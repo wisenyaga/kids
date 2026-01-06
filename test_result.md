@@ -131,6 +131,9 @@ backend:
       - working: true
         agent: "main"
         comment: "Create and get classes working. Teachers can create classes."
+      - working: true
+        agent: "testing"
+        comment: "Tested class creation and retrieval. Teachers can successfully create classes with proper authorization. Class listing works correctly for teachers."
 
   - task: "Child Management"
     implemented: true
@@ -143,6 +146,9 @@ backend:
       - working: true
         agent: "main"
         comment: "Teachers can register children, parents can view their children."
+      - working: true
+        agent: "testing"
+        comment: "Tested child registration by teachers and child retrieval by both parents and teachers. Authorization working correctly - parents see only their children, teachers see children in their classes."
 
   - task: "Movement Tracking"
     implemented: true
@@ -155,6 +161,9 @@ backend:
       - working: true
         agent: "main"
         comment: "Parents mark left_home/arrived_home, teachers mark arrived_school/left_school."
+      - working: true
+        agent: "testing"
+        comment: "Comprehensive movement tracking tested. Parents successfully mark left_home, teachers mark arrived_school. Movement history and today's status endpoints working correctly. Role-based event validation functioning properly."
 
   - task: "Status API"
     implemented: true
@@ -167,6 +176,9 @@ backend:
       - working: true
         agent: "main"
         comment: "Get today's status for all children working."
+      - working: true
+        agent: "testing"
+        comment: "Today's status API tested and working correctly. Returns proper status for all children with movement events accurately reflected (left_home: true, arrived_school: true, etc.)."
 
   - task: "Alerts System"
     implemented: true
@@ -179,6 +191,9 @@ backend:
       - working: true
         agent: "main"
         comment: "Alert creation and retrieval endpoints working."
+      - working: true
+        agent: "testing"
+        comment: "Alert system tested. Alert check endpoint working, alert retrieval for both parents and teachers functioning correctly. No alerts generated during test as movements were within normal timeframes."
 
   - task: "Messaging"
     implemented: true
@@ -191,6 +206,9 @@ backend:
       - working: true
         agent: "main"
         comment: "Send and receive messages between users working."
+      - working: true
+        agent: "testing"
+        comment: "Messaging system fully tested. Parent-to-teacher messaging working, conversation listing functional, message retrieval between users working correctly. Message read status properly managed."
 
 frontend:
   - task: "Login Screen"
