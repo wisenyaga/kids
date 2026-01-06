@@ -553,14 +553,17 @@ async def get_conversation(user_id: str, current_user: dict = Depends(get_curren
 
 # ==================== HOMEWORK ROUTES ====================
 
-@api_router.post("/homework", response_model=Homework)
+@api_router.post("/homework")
 async def create_homework(hw: HomeworkCreate, current_user: dict = Depends(get_current_user)):
     if current_user['role'] != 'teacher':
         raise HTTPException(status_code=403, detail="Only teachers can create homework")
     
-    homework = Homework(**hw.model_dump(), teacher_id=current_user['id'])
-    await db.homework.insert_one(homework.model_dump())
-    return homework
+    homework_dict = hw.model_dump()
+    homework_dict['id'] = str(uuid.uuid4())
+    homework_dict['teacher_id'] = current_user['id']
+    homework_dict['created_at'] = datetime.utcnow().isoformat()
+    await db.homework.insert_one(homework_dict)
+    return {k: v for k, v in homework_dict.items() if k != '_id'}
 
 @api_router.get("/homework")
 async def get_homework(current_user: dict = Depends(get_current_user)):
